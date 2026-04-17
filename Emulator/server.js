@@ -21,6 +21,13 @@ app.use('/api', createProxyMiddleware({
   // Required for SSE / streaming responses (feed endpoint)
   selfHandleResponse: false,
   on: {
+    proxyReq: (proxyReq) => {
+      // This proxy is same-origin to the browser but cross-origin to Casanet.
+      // Strip browser Origin/Referer so the backend doesn't treat emulator requests
+      // as a separate dashboard origin and reject them via CORS.
+      proxyReq.removeHeader('origin');
+      proxyReq.removeHeader('referer');
+    },
     error: (err, req, res) => {
       console.error('[proxy error]', err.message);
       if (!res.headersSent) {
