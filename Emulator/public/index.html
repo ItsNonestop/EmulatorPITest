@@ -543,10 +543,29 @@ async function apiLogin(email, password) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, localServerId: '' }),
     });
-    return r.status === 200;
-  } catch { return false; }
+    if (r.status === 200) return { ok: true, message: '' };
+
+    let message = '';
+    try {
+      const contentType = r.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const payload = await r.json();
+        message = payload?.message || payload?.error || JSON.stringify(payload);
+      } else {
+        message = (await r.text()).trim();
+      }
+    } catch {
+      message = '';
+    }
+
+    console.warn('[emulator login failed]', r.status, message || '(no response body)');
+    return { ok: false, message: message || `Login failed (${r.status}).` };
+  } catch (error) {
+    console.error('[emulator login error]', error);
+    return { ok: false, message: 'Unable to reach the Casanet API.' };
+  }
 }
 
 async function apiMinions() {
@@ -1008,14 +1027,15 @@ document.getElementById('login-btn').addEventListener('click', async () => {
   btn.disabled = true;
   errEl.textContent = '';
 
-  const ok = await apiLogin(email, pass);
-  if (ok) {
+  const loginResult = await apiLogin(email, pass);
+  if (loginResult.ok) {
     $loginScreen.style.display = 'none';
     $mainScreen.style.display  = 'block';
     setConnected(true);
     startPolling();
   } else {
     errEl.textContent = 'Login failed — check your credentials.';
+    errEl.textContent = loginResult.message || errEl.textContent;
     btn.textContent = 'Connect';
     btn.disabled = false;
   }
