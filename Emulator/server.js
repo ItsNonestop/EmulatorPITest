@@ -16,7 +16,7 @@ console.log(`[startup] Emulator listen port: ${PORT}`);
 app.use('/api', createProxyMiddleware({
   target: API_URL,
   changeOrigin: true,
-  pathRewrite: { '^/api': '' },
+  pathRewrite: { '^/api': '/API' },
   cookieDomainRewrite: '',
   // Required for SSE / streaming responses (feed endpoint)
   selfHandleResponse: false,
